@@ -1,0 +1,11 @@
+*
+!/.gitignore
+!/README.md
+!/Dockerfile
+!/coders.yaml
+!/build/
+!/build/trial/
+!/build/trial/index.html
+!/trial/
+!/trial/start.mjs
+!/trial/serve.mjs

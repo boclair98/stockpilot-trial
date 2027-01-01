@@ -1,0 +1,763 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'; img-src data:; script-src 'sha256-c+6/FITTpmhu875swPkmEIHWzQlJ0wP4m1GiqBKo8jI='; style-src 'sha256-fryX1FA0zlw19IGiI7iqLwcLQLqdS0K5bWtP3wWvDUw='">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>StockPilot 체험판 · 테스트용 가상 시세</title>
+<link rel="icon" href="data:,">
+<style>:root {
+  color-scheme: light;
+  --bg:#f5f6fb; --surface:#fff; --ink:#181d38; --muted:#525d75; --line:#dfe3ee;
+  --accent:#493bc1; --tint:#eeecff; --strong:#493bc1; --inverse:white;
+  --up:#b62247; --down:#155aba; --edge:#9099ad;
+}
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --bg:#101429; --surface:#191f37; --ink:#f5f6ff; --muted:#b9c3de; --line:#343e5a;
+  --accent:#c3bdff; --tint:#302f5a; --strong:#b5aeff; --inverse:#161337;
+  --up:#ff96ad; --down:#82baff; --edge:#808cab;
+}
+* { box-sizing:border-box }
+body {
+  margin:0; background:var(--bg); color:var(--ink);
+  font: 500 15px/1.5 Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  word-break:keep-all; overflow-wrap:anywhere; font-variant-numeric:tabular-nums;
+}
+h1,h2,p,ul { margin:0; padding:0 }
+h1 { font-size:24px; line-height:1.35; letter-spacing:-.03em }
+h2 { font-size:20px; letter-spacing:-.025em }
+button,input { color:inherit; font:inherit; border:0; background:transparent; min-width:0 }
+button,summary { min-height:44px; cursor:pointer; font-weight:650 }
+button { padding:0 12px; border-radius:10px; touch-action:manipulation }
+button:disabled { cursor:default; opacity:.6 }
+button:enabled:active { transform:translateY(1px) }
+:focus-visible, #receipt:focus { outline:3px solid var(--accent); outline-offset:3px }
+@media (hover:hover) { button:enabled:hover { background:var(--tint); color:var(--accent) }
+  .primary:enabled:hover { color:var(--inverse); background:var(--strong); filter:brightness(1.1) } }
+.wrap { width:min(1160px, 100% - 64px); margin-inline:auto }
+header { background:var(--surface); border-bottom:1px solid var(--line) }
+.bar,.line,.context,.time,.logo,nav,.price { display:flex; align-items:center; gap:12px }
+.bar,.line,.context { justify-content:space-between }
+.bar { height:68px }
+.logo { font-size:20px; font-weight:800; letter-spacing:-.04em; gap:8px }
+.logo span { font-weight:700; color:var(--accent); background:var(--tint); font-size:14px; border-radius:6px; padding:3px 8px; letter-spacing:0 }
+nav { gap:2px }
+#theme { display:grid; place-items:center; min-width:44px }
+#reset { color:var(--muted) }
+.context { padding:25px 0 20px }
+.context p,footer,.meta,small,#subject,summary { font-size:14px; color:var(--muted) }
+.context p { margin-top:4px }
+.time { gap:16px }
+#moment { font-size:18px; font-weight:700 }
+#advance { background:var(--tint); color:var(--accent); padding-inline:18px }
+#notice:not(:empty),#fallback { margin-bottom:16px; padding:12px 16px; background:var(--tint); color:var(--accent); border-radius:12px }
+#notice:empty { display:none }
+#notice:focus { outline:2px solid var(--accent) }
+#orderPrice { color:var(--muted); font-size:14px; margin-top:4px }
+#jump { display:none }
+#symbols,.desk,.buttons,#totals,#points { display:grid; gap:16px }
+#symbols { grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:16px }
+#symbols button { display:grid; align-items:center; text-align:left; grid-template-columns:auto 1fr auto;
+  gap:3px 10px; background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px 16px }
+#symbols button[aria-pressed=true] { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); background:var(--tint) }
+#symbols button[aria-pressed=true] span { color:var(--accent) }
+#symbols span { grid-column:2/4 }
+#symbols b { font-size:17px }
+.mark { grid-row:1/3; border-radius:50%; background:#4537ac; fill:#fff }
+#T02 .mark { background:#16726b }
+#T03 .mark { background:#964678 }
+#T04 .mark { background:#3068b5 }
+.up,#issue { color:var(--up) }
+.down { color:var(--down) }
+.desk { grid-template-columns:minmax(0,1.85fr) minmax(340px,1fr); align-items:start }
+.panel,dialog { border:1px solid var(--line); background:var(--surface); padding:24px; border-radius:18px; min-width:0 }
+.price { margin-top:3px; flex-wrap:wrap; gap:0 12px }
+.price strong { font-size:34px; letter-spacing:-.035em }
+.price span { font-weight:650; font-size:14px }
+#plot { display:grid; grid-template-columns:1fr auto; gap:8px 10px; color:var(--muted); margin:19px 0 5px; font-size:14px }
+.graph { position:relative; min-height:221px; color:var(--accent) }
+.graph svg { position:absolute; width:100%; height:100%; overflow:visible }
+.axis,.times { display:flex; justify-content:space-between }
+.axis { flex-direction:column; text-align:right }
+summary { padding:12px 0 6px; width:fit-content }
+#points { grid-template-columns:repeat(auto-fit,minmax(125px,1fr)); gap:10px; font-size:14px; color:var(--muted); margin-top:10px }
+#points b { color:var(--ink) }
+.switch,.stepper { display:flex; align-items:center; border-radius:12px }
+.switch { padding:4px; background:var(--bg); margin:13px 0 4px }
+.switch button { flex:1; color:var(--muted) }
+.switch [aria-pressed=true] { background:var(--surface); color:var(--accent); box-shadow:0 1px 4px #141f431a }
+.ticket label { font-weight:650 }
+#max { color:var(--accent); padding-right:4px }
+#emptySale { margin-top:12px; padding:12px; border-radius:12px; background:var(--tint); font-size:14px; text-align:center }
+#switchBuy { color:var(--accent); font-size:15px; margin-top:4px }
+.stepper { border:1px solid var(--edge); padding:2px 4px; gap:6px }
+.stepper button { width:44px; flex-shrink:0; font-size:22px }
+.stepper input { width:100%; font-size:18px; font-weight:700; text-align:right }
+.stepper input:focus { outline:none }
+.stepper:focus-within { box-shadow:0 0 0 2px var(--accent) }
+.funds { margin-top:16px; color:var(--muted) }
+.amount { margin:8px 0 16px }
+.amount strong { font-size:20px }
+.primary { width:100%; background:var(--strong); color:var(--inverse); min-height:50px; font-size:16px }
+.ticket .meta { text-align:center; margin-top:10px }
+#issue:not(:empty),#receipt:not(:empty) { font-size:14px; margin-top:10px }
+#receipt:not(:empty) { color:var(--accent); background:var(--tint); border-radius:8px; padding:10px }
+.ledger { margin-top:16px }
+#receipt:not(:empty), #progress:not(:empty) { margin:0 0 12px; font-size:14px }
+#progress:focus { outline:2px solid var(--accent); outline-offset:4px }
+#progress span + span { display:inline-block }
+#progress span { white-space:nowrap }
+.next { display:flex; flex-wrap:wrap; gap:8px }
+.next button { flex:auto; margin-top:12px; background:var(--tint); color:var(--accent) }
+.next button:enabled:hover { background:var(--strong); color:var(--inverse) }
+#totals { grid-template-columns:repeat(4,1fr); color:var(--muted); font-size:14px }
+#totals strong { display:block; font-size:21px; margin-top:4px }
+#totals strong:not(.up,.down) { color:var(--ink) }
+.tabs { margin-top:16px; justify-content:start; border-bottom:1px solid var(--line); gap:18px }
+.tabs button { color:var(--muted); padding:0; border-bottom:3px solid transparent; border-radius:0 }
+.tabs [aria-pressed=true] { color:var(--accent); border-bottom-color:currentColor }
+#rows p { text-align:center; padding:24px 0 8px; color:var(--muted) }
+li { list-style:none; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:12px 0 }
+li+li { border-top:1px solid var(--line) }
+li span:last-child { text-align:right }
+li button { padding:0; color:var(--accent) }
+li small { display:block; margin-top:3px }
+footer { padding:18px 0 max(32px,env(safe-area-inset-bottom)) }
+dialog { width:min(392px,100% - 32px); color:var(--ink) }
+dialog::backdrop { background:#09112e99 }
+#explain { white-space:pre-line; margin:12px 0 24px; line-height:1.85 }
+.buttons { grid-template-columns:1fr 1.8fr; gap:10px }
+#cancel { background:var(--bg) }
+@media (max-width:1020px) {
+  #symbols { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #symbols button { grid-template-columns:auto 1fr auto; padding:10px 12px }
+  #symbols span { grid-column:2 }
+  .mark { grid-row:1 }
+  #symbols b { grid-column:3; grid-row:1 }
+  #symbols small { grid-column:3; text-align:right }
+  #symbols span,.mark { grid-row:1/3 }
+  .desk { grid-template-columns:minmax(0,1.3fr) minmax(305px,1fr) }
+  .wrap { width:calc(100% - 40px) }
+  .panel { padding:18px }
+  #totals strong { font-size:18px }
+  .graph { min-height:200px }
+}
+@media (max-width:740px) {
+  .chart-actions { position:relative }
+  #jump { display:block; position:absolute; right:0; top:0; color:var(--accent); background:var(--tint) }
+  summary { max-width:calc(100% - 108px) }
+  .ticket { scroll-margin:12px }
+  .wrap { width:calc(100% - 32px) }
+  .bar { height:58px; gap:4px }
+  .logo { font-size:17px; gap:5px }
+  .logo svg { width:26px }
+  .logo span { padding:2px 5px; font-size:13px }
+  #reset { font-size:14px; padding:0 2px }
+  .context { display:block; padding:16px 0 12px }
+  h1 { font-size:21px }
+  h2 { font-size:18px }
+  .time { justify-content:space-between; margin-top:8px }
+  #moment { font-size:17px }
+  #symbols { gap:8px; margin-bottom:12px }
+  #symbols button { grid-template-columns:1fr auto; gap:2px 4px; padding:10px; font-size:14px }
+  #symbols span { grid-row:1; grid-column:1/3; padding-left:27px; line-height:24px }
+  .mark { grid-row:1; grid-column:1; width:22px; height:22px }
+  #symbols b,#symbols small { grid-row:2; font-size:14px }
+  #symbols b { grid-column:1 }
+  #symbols small { grid-column:2 }
+  .desk { grid-template-columns:minmax(0,1fr); gap:12px }
+  .panel { padding:16px; border-radius:14px }
+  .price strong { font-size:28px }
+  .graph { min-height:142px }
+  #plot { font-size:13px; gap:6px; margin:12px 0 0 }
+  .ledger { margin-top:12px }
+  #totals { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #totals strong { font-size:17px }
+  .line { flex-wrap:wrap; gap:8px }
+}
+@media (max-width:370px) {
+  #symbols button { padding:8px; gap:3px 1px }
+  .price { gap:0 8px }
+  .tabs { gap:16px }
+}
+@media (prefers-reduced-motion: reduce) { button:enabled:active { transform:none } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <div class="logo">
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#5144cc"/><path fill="#fff" d="M5 18 26 6 17 27 14 19 22 10 12 17Z"/><path fill="#aee6ff" d="M9 4 10 7 13 8 10 9 9 12 8 9 5 8 8 7Z"/></svg>
+      StockPilot <span>체험판</span>
+    </div>
+    <nav aria-label="체험 관리">
+      <button id="theme" aria-label="다크 모드" aria-pressed="false">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg>
+      </button>
+      <button id="reset">다시 시작</button>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <p id="fallback" role="alert">테스트용 가상 시세를 준비하고 있어요. 화면이 열리지 않으면 자바스크립트와 연결을 확인한 뒤 새로고침해 주세요.</p>
+  <div id="workspace" hidden>
+    <div class="context">
+      <div><h1>테스트용 가상 시세</h1><p id="guide"></p></div>
+      <div class="time">
+        <div id="moment" aria-live="polite"></div>
+        <button id="advance">5분 진행 <span aria-hidden="true">→</span></button>
+      </div>
+    </div>
+    <div id="notice" role="status" tabindex="-1"></div>
+    <section id="symbols" aria-label="가상 종목 선택"></section>
+    <div class="desk">
+      <section class="chart panel" aria-labelledby="instrument">
+        <div class="line">
+          <h2 id="instrument"></h2>
+          <span class="meta">최근 1시간 · 5분 간격</span>
+        </div>
+        <div class="price"><strong id="price"></strong><span id="change"></span></div>
+        <div id="plot"></div>
+        <div class="chart-actions">
+          <details><summary>시각별 가상 가격</summary><div id="points"></div></details>
+          <button id="jump">모의주문 ↓</button>
+        </div>
+      </section>
+      <section class="ticket panel" aria-label="모의주문">
+        <div class="line"><h2>모의주문</h2><span id="subject"></span></div>
+        <p id="orderPrice"></p>
+        <div class="switch">
+          <button id="buy" aria-pressed="true">매수</button>
+          <button id="sell" aria-pressed="false">매도</button>
+        </div>
+        <div id="quantityControls">
+          <div class="line"><label for="qty">수량</label><button id="max"></button></div>
+          <div class="stepper">
+            <button id="minus" aria-label="1주 줄이기">−</button>
+            <input type="text" id="qty" inputmode="numeric" value="1" aria-describedby="issue" autocomplete="off">
+            <span>주</span><button id="plus" aria-label="1주 늘리기">+</button>
+          </div>
+        </div>
+        <div id="emptySale" hidden>
+          <p role="status">보유 0주 · 매도할 주식이 없어요.</p>
+          <button id="switchBuy">매수로 전환</button>
+        </div>
+        <p role="alert" id="issue"></p>
+        <div class="line funds"><span>가상 현금</span><b id="cash"></b></div>
+        <div class="line amount"><span id="amountLabel"></span><strong id="amount"></strong></div>
+        <button class="primary" id="review"></button>
+        <p class="meta">표시가로 즉시 체결 · 수수료와 세금 없음</p>
+      </section>
+    </div>
+    <section class="ledger panel" aria-label="체험 내역">
+      <div id="receipt" tabindex="-1" role="status"></div>
+      <div id="progress" tabindex="-1" role="status"></div>
+      <div id="totals"></div>
+      <div class="next">
+        <button id="tick" hidden>5분 진행하고 손익 보기 →</button>
+        <button id="prepareSale" hidden></button>
+      </div>
+      <div class="line tabs">
+        <button id="assets" aria-pressed="true">보유 종목</button>
+        <button id="history" aria-pressed="false">체결 기록</button>
+      </div>
+      <div id="rows"></div>
+    </section>
+    <footer><p id="storage"></p><p>체험은 일반 계좌·리그와 연결되지 않아요. 가상 14시까지, 최대 200건을 연습할 수 있어요.</p></footer>
+  </div>
+</main>
+<dialog aria-labelledby="heading" aria-describedby="explain">
+  <h2 id="heading"></h2><div id="explain"></div>
+  <div class="buttons"><button id="cancel" autofocus>취소</button><button id="confirm" class="primary"></button></div>
+</dialog>
+<script type="module">// The tape is fictional. Integer won, whole shares, no fees or settlement delay.
+export const market = (() => {
+  const capital = 1_000_000;
+  const last = 48;
+  const limit = 200;
+  const stocks = [
+    ["T01", "구름항로", 24800, 12, 1],
+    ["T02", "별숲연구소", 38200, 47, 2],
+    ["T03", "달빛공방", 15600, 94, 3],
+    ["T04", "새벽정원", 52100, 21, 4],
+  ].map(([code, name, start, seed, icon]) => {
+    const tape = [start];
+    // Twelve intervals precede the first tradable point.
+    for (let i = 0; i < last + 12; i++) {
+      seed = (seed * 71 + 37) % 997;
+      tape.push(tape[i] + (seed % 21 - 10) * 50);
+    }
+    return { code, name, icon, tape };
+  });
+  const stock = code => stocks.find(s => s.code === code);
+  const price = (code, step) => stock(code).tape[step + 12];
+  function clock(step) {
+    const minutes = 600 + step * 5;
+    return [Math.floor(minutes / 60), minutes % 60].map(n => String(n).padStart(2, "0")).join(":");
+  }
+
+  function empty() {
+    return { v: 1, step: 0, orders: [] };
+  }
+
+  function capacity(book, code, side, step) {
+    return side === "buy" ? Math.floor(book.cash / price(code, step)) : book.held[code];
+  }
+
+  function replay(state) {
+    if (state?.v !== 1 || !Number.isInteger(state.step) || state.step < 0 || state.step > last ||
+        !Array.isArray(state.orders) || state.orders.length > limit) throw Error("체험 기록 형식 오류");
+    const book = {
+      cash: capital, held: Object.fromEntries(stocks.map(s => [s.code, 0])),
+      fills: [], value: 0, total: 0,
+    };
+    let previous = 0;
+    for (const [i, trade] of state.orders.entries()) {
+      const { id, code, side, qty, step } = trade;
+      if (id !== i + 1 || !stock(code) || !["buy", "sell"].includes(side) ||
+          !Number.isInteger(step) || step < previous || step > state.step ||
+          !Number.isSafeInteger(qty) || qty < 1 || qty > capacity(book, code, side, step)) {
+        throw Error("체험 거래 내역 오류");
+      }
+      const unit = price(code, step);
+      const shares = side === "buy" ? qty : -qty;
+      book.cash -= shares * unit;
+      book.held[code] += shares;
+      book.fills.push({ id, code, side, step, qty, unit, cost: unit * qty });
+      previous = step;
+    }
+    for (const s of stocks) book.value += book.held[s.code] * price(s.code, state.step);
+    book.total = book.cash + book.value;
+    return book;
+  }
+
+  function prepare(state, code, side, input) {
+    if (state.orders.length >= limit) throw Error("체결 200건을 채웠어요. 기록을 확인하고 다시 시작해 주세요.");
+    if (!stock(code) || !["buy","sell"].includes(side)) throw Error("체험 종목과 주문 방향을 확인해 주세요.");
+    if (!/^[1-9][0-9]{0,8}$/.test(input)) throw Error("수량은 1주부터 정수로 입력해 주세요.");
+    const qty = Number(input);
+    const available = capacity(replay(state), code, side, state.step);
+    if (qty > available) {
+      if (!available) throw Error(side === "sell" ? "보유한 주식이 없어요. 먼저 모의 매수해 주세요." : "가상 현금이 부족해요. 보유 주식을 팔거나 다시 시작해 주세요.");
+      throw Error("지금은 최대 " + available + "주까지 가능해요.");
+    }
+    return Object.freeze({ base: state, code, side, qty, step: state.step, unit: price(code, state.step) });
+  }
+
+  function commit(state, intent) {
+    if (!intent || intent.base !== state || intent.step !== state.step ||
+        intent.unit !== price(intent.code, state.step)) throw Error("시세나 거래가 바뀌었어요. 다시 확인해 주세요.");
+    const { code, side, qty, step } = intent;
+    const order = { id: state.orders.length + 1, code, side, qty, step };
+    const next = { ...state, orders: [...state.orders, order] };
+    replay(next);
+    return next;
+  }
+  function advance(state) {
+    if (state.step >= last) throw Error("마지막 시각이에요.");
+    return { ...state, step: state.step + 1 };
+  }
+  return { capital, last, limit, stocks, stock, price, clock, empty, capacity, replay, prepare, commit, advance };
+})();
+
+// The build joins the two ES modules in a single hash-authorized document.
+export function mount(market) {
+  const $ = id => document.getElementById(id);
+  const dialog = document.querySelector("dialog");
+  const key = "stockpilot:synthetic-tab:v1";
+  const won = value => value.toLocaleString("ko-KR") + "원";
+  const signed = n => (n > 0 ? "+" : "") + won(n);
+  const tone = n => n > 0 ? "up" : n < 0 ? "down" : "";
+  const sideName = side => side === "buy" ? "매수" : "매도";
+  const holding = item => book.held[item.code];
+  const current = item => market.price(item.code, state.step);
+  const codeFromURL = () => market.stock(location.hash.slice(1));
+  const initial = market.stocks[0];
+
+  if (navigator.serviceWorker?.controller || window.top !== window.self) {
+    $("fallback").textContent = "이 주소에서는 체험판을 분리할 수 없어요. 체험판 전용 주소에서 열어 주세요.";
+    return;
+  }
+  let state = market.empty();
+  let book = market.replay(state);
+  let selected = codeFromURL() || initial;
+  let side = "buy";
+  let historyOpen = false;
+  let pending = null;
+  let saved = null;
+  let storage = "tab";
+  let dark = matchMedia("(prefers-color-scheme: dark)").matches;
+
+  function restore() {
+    try {
+      saved = sessionStorage.getItem(key);
+      if (saved === null) {
+        sessionStorage.setItem(key, JSON.stringify(state));
+        saved = sessionStorage.getItem(key);
+      }
+    } catch {
+      storage = "memory";
+      return;
+    }
+    try {
+      const candidate = JSON.parse(saved);
+      const restored = market.replay(candidate);
+      // Only fields reconstructed by replay may cross the storage boundary.
+      const orders = restored.fills.map(({id, step, code, qty, side}) => ({id, step, code, qty, side}));
+      state = { v: 1, step: candidate.step, orders };
+      book = restored;
+      if (typeof candidate.dark === "boolean") dark = candidate.dark;
+    } catch {
+      storage = "damaged";
+    }
+  }
+
+  function announce(text) { $("notice").textContent = text; }
+  function fail(text, target = "notice") {
+    $(target).textContent = text;
+    $(target).focus();
+    return false;
+  }
+  function persist(next, reset = false, target = "notice") {
+    const updated = market.replay(next);
+    if (storage === "tab" || (reset && storage === "damaged")) {
+      const value = JSON.stringify({ ...next, dark });
+      try {
+        if (sessionStorage.getItem(key) !== saved) {
+          return fail("다른 화면에서 체험 기록이 바뀌었어요. 새로고침 후 다시 확인해 주세요.", target);
+        }
+        sessionStorage.setItem(key, value);
+        saved = value;
+        storage = "tab";
+      } catch {
+        return fail("저장하지 못해 변경하지 않았어요. 이 탭의 저장 권한과 공간을 확인하고 다시 시도해 주세요.", target);
+      }
+    }
+    state = next;
+    book = updated;
+    return true;
+  }
+
+  function showTheme() {
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    $("theme").setAttribute("aria-pressed", String(dark));
+  }
+  function showStorage() {
+    const info = storage === "tab"
+      ? "이 탭에만 저장해요. 새로고침해도 이어지고, 다시 시작하면 체험 거래가 지워져요."
+      : storage === "damaged"
+        ? "이전 체험 기록을 읽지 못했어요. 지금은 임시 체험으로, 새로고침하면 사라져요. 다시 시작하면 이전 기록을 지우고 저장을 다시 켜요."
+        : "저장할 수 없어 임시로 체험해요. 새로고침하거나 나가면 기록이 사라져요.";
+    $("storage").textContent = info;
+    if (storage !== "tab") announce(info);
+  }
+
+  const art = [
+    '<path d="M5 19 27 6 17 27 14 20 22 12 12 18Z"/>',
+    '<path d="M16 4 19 12 28 16 19 19 16 28 13 19 4 16 13 12Z"/>',
+    '<path d="M20 5a12 12 0 1 0 7 17A13 13 0 0 1 20 5"/>',
+    '<path d="M16 22C3 22 5 10 5 10q11 0 11 12M17 25Q15 6 28 6 29 23 17 25"/>',
+  ];
+  function showSymbols() {
+    for (const item of market.stocks) {
+      const unit = current(item);
+      const change = unit - market.price(item.code, state.step - 1);
+      const el = $(item.code);
+      el.setAttribute("aria-pressed", String(selected === item));
+      el.innerHTML = `<svg class="mark" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">${art[item.icon - 1]}</svg>
+        <span>${item.name}</span><b>${won(unit)}</b>
+        <small class="${tone(change)}">${change > 0 ? "+" : ""}${(change * 100 / (unit - change)).toFixed(2)}%</small>`;
+    }
+  }
+  function showChart() {
+    const unit = current(selected);
+    const delta = unit - market.price(selected.code, state.step - 1);
+    $("instrument").textContent = selected.name;
+    $("subject").textContent = selected.name;
+    $("orderPrice").textContent = "가상 " + market.clock(state.step) + " · 1주당 " + won(unit);
+    $("price").textContent = won(unit);
+    $("change").textContent = "5분 전보다 " + signed(delta);
+    $("change").className = tone(delta);
+    const tape = selected.tape.slice(state.step, state.step + 13);
+    const clocks = tape.map((_, i) => market.clock(state.step - 12 + i));
+    const bottom = Math.min(...tape) - 100;
+    const spread = Math.ceil((Math.max(...tape) + 100 - bottom) / 200) * 200;
+    const y = n => 96 - 92 * (n - bottom) / spread;
+    const points = tape.map((n, i) => (1 + i * 8.15) + "," + y(n)).join(" ");
+    const ticks = Array.from({ length: 5 }, (_, i) => won(bottom + (4 - i) * spread / 4));
+    $("plot").innerHTML = `<div class="graph">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="${selected.name} 가상 시세, ${clocks[0]} ${won(tape[0])}에서 ${clocks[12]} ${won(unit)}">
+        <defs><linearGradient id="mist" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".22"/><stop offset="1" stop-color="currentColor" stop-opacity=".01"/></linearGradient></defs>
+        <path d="M0 4H100 M0 27H100 M0 50H100 M0 73H100 M0 96H100" stroke="var(--line)" vector-effect="non-scaling-stroke" fill="none"/>
+        <polygon points="1,100 ${points} 98.8,100" fill="url(#mist)"/>
+        <polyline points="${points}" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+        <path d="M98.8 ${y(unit)}h.001" stroke="currentColor" stroke-width="9" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+      </svg></div><div class="axis">${ticks.map(n => "<span>"+n+"</span>").join("")}</div>
+      <div class="times">${[0,4,8,12].map(i => "<span>"+clocks[i]+"</span>").join("")}</div>`;
+    $("points").innerHTML = tape.map((n,i) => `<div>${clocks[i]} <b>${won(n)}</b></div>`).join("");
+  }
+
+  function showTicket(afterFill = false) {
+    const max = market.capacity(book, selected.code, side, state.step);
+    const emptySale = side === "sell" && max === 0;
+    $("quantityControls").hidden = emptySale;
+    $("emptySale").hidden = !emptySale;
+    $("qty").disabled = emptySale;
+    if (emptySale) $("qty").value = "0";
+    const raw = $("qty").value;
+    const qty = /^[1-9][0-9]{0,8}$/.test(raw) ? Number(raw) : 0;
+    $("buy").setAttribute("aria-pressed", String(side === "buy"));
+    $("sell").setAttribute("aria-pressed", String(side === "sell"));
+    $("max").textContent = "최대 " + max + "주";
+    $("max").disabled = !max;
+    $("minus").disabled = qty <= 1;
+    $("plus").disabled = qty >= max;
+    $("cash").textContent = won(book.cash);
+    $("amountLabel").textContent = "예상 " + sideName(side) + " 금액";
+    $("amount").textContent = qty && qty <= max ? won(current(selected) * qty) : "—";
+    $("review").textContent = "모의 " + sideName(side) + " 확인";
+    if (emptySale) {
+      $("review").disabled = true;
+      $("issue").textContent = "";
+      $("qty").setAttribute("aria-invalid", "false");
+      return;
+    }
+    let issue = "";
+    try { market.prepare(state, selected.code, side, raw); }
+    catch (e) { issue = e.message; }
+    $("issue").textContent = afterFill ? "" : issue;
+    $("qty").setAttribute("aria-invalid", String(!afterFill && Boolean(issue)));
+    $("review").disabled = Boolean(issue);
+  }
+  function renderLedger() {
+    const gain = book.total - market.capital;
+    let prior;
+    const last = state.orders.at(-1);
+    $("guide").textContent = !last ? "가상 100만 원으로 모의 매수해 보세요."
+      : !book.value ? "체결 기록에서 거래를 돌아보세요."
+      : state.step === market.last ? "마지막 가격으로 모의 매도할 수 있어요."
+      : "5분씩 진행하며 손익을 살펴보세요.";
+    const justBought = last?.side === "buy" && last.step === state.step;
+    const held = holding(selected);
+    $("tick").hidden = !book.value || state.step === market.last;
+    $("tick").textContent = justBought ? "5분 진행하고 손익 보기 →" : "5분 더 진행";
+    $("prepareSale").hidden = !held || (justBought && state.step !== market.last) || state.orders.length >= market.limit;
+    $("prepareSale").textContent = selected.name + " 모의 매도 준비";
+    $("progress").textContent = "";
+    if (state.step && last) {
+      const previous = market.replay({ ...state, step:state.step - 1,
+        orders:state.orders.filter(order => order.step < state.step) });
+      const delta = book.total - previous.total;
+      $("progress").innerHTML = `<span>가상 ${market.clock(state.step - 1)} → ${market.clock(state.step)}</span>
+        <span>5분간 자산 변화 <b class="${tone(delta)}">${signed(delta)}</b></span>`;
+      prior = previous.total;
+    }
+    $("totals").innerHTML = `<div>총 가상 자산<strong>${won(book.total)}</strong></div>
+      <div>시작 대비 손익<strong class="${tone(gain)}">${signed(gain)}</strong></div>
+      <div>보유 평가액<strong>${won(book.value)}</strong></div>
+      <div>가상 현금<strong>${won(book.cash)}</strong></div>`;
+    if (prior !== undefined) {
+      $("totals").children[0].append("직전 " + won(prior));
+      $("totals").children[1].append("직전 " + signed(prior - market.capital));
+    }
+    $("assets").setAttribute("aria-pressed", String(!historyOpen));
+    $("history").setAttribute("aria-pressed", String(historyOpen));
+    $("history").textContent = "체결 기록 " + book.fills.length;
+    const rows = historyOpen
+      ? [...book.fills].reverse().map(f => `<li><span><b>${market.stock(f.code).name}</b><small>가상 ${market.clock(f.step)} · ${sideName(f.side)} 체결</small></span>
+          <span><b>${won(f.cost)}</b><small>${f.qty}주 × ${won(f.unit)}</small></span></li>`)
+      : market.stocks.filter(holding).map(s => `<li><button data-code="${s.code}">${s.name} ↗</button>
+          <span><b>${won(holding(s) * current(s))}</b><small>${holding(s)}주 × ${won(current(s))}</small></span></li>`);
+    $("rows").innerHTML = rows.length ? "<ul>" + rows.join("") + "</ul>"
+      : "<p>" + (historyOpen ? "아직 체결된 주문이 없어요." : "모의 매수를 하면 보유 종목이 여기에 표시돼요.") + "</p>";
+  }
+
+  function render(afterFill = false) {
+    const end = state.step === market.last;
+    $("moment").textContent = "가상 " + market.clock(state.step) + (end ? " · 종료" : "");
+    $("advance").disabled = end;
+    $("advance").textContent = end ? "진행 완료" : "5분 진행 →";
+    showTheme();
+    showSymbols();
+    showChart();
+    showTicket(afterFill);
+    renderLedger();
+    showStorage();
+  }
+  function clearOrder() {
+    $("qty").value = "1";
+    $("receipt").textContent = "";
+    $("points").parentElement.open = false;
+    announce("");
+  }
+  function select(item) {
+    pending = null;
+    dialog.close();
+    selected = item || initial;
+    clearOrder();
+    render();
+    if (!item) announce("체험판에 없는 종목이라 첫 종목을 열었어요.");
+  }
+  function choose(item) {
+    history.replaceState(null, "", "#" + item.code);
+    select(item);
+  }
+  for (const s of market.stocks) {
+    const button = document.createElement("button");
+    button.id = s.code;
+    button.onclick = () => choose(s);
+    $("symbols").append(button);
+  }
+  window.addEventListener("hashchange", () => select(location.hash ? codeFromURL() : initial));
+  window.addEventListener("pagehide", () => {
+    pending = null;
+    dialog.close();
+  });
+  window.addEventListener("pageshow", event => {
+    if (!event.persisted) return;
+    state = market.empty();
+    book = market.replay(state);
+    historyOpen = false;
+    if (storage !== "memory") {
+      storage = "tab";
+      restore();
+    }
+    select(codeFromURL() || initial);
+  });
+  $("theme").onclick = () => {
+    dark = !dark;
+    showTheme();
+    persist(state);
+  };
+  function reveal(id) {
+    $(id).focus({ preventScroll:true });
+    const ledger = document.querySelector(".ledger");
+    ledger.scrollIntoView({ block:ledger.offsetHeight > innerHeight ? "start" : "center" });
+  }
+  $("prepareSale").onclick = () => {
+    $("sell").click();
+    $("jump").click();
+  };
+  $("tick").onclick = $("advance").onclick = () => {
+    if (dialog.open || state.step === market.last) return;
+    if (persist(market.advance(state))) {
+      announce("");
+      $("receipt").textContent = "";
+      render();
+      if (state.step === market.last) {
+        announce("마지막 가상 시각이에요. 이 가격으로 거래하거나 다시 시작할 수 있어요.");
+        if (!book.value) $("reset").focus();
+      }
+      if (book.value) reveal("progress");
+    }
+  };
+  $("jump").onclick = () => {
+    document.querySelector(".ticket").scrollIntoView({ block: "start" });
+    if ($("qty").disabled) {
+      $("switchBuy").focus({ preventScroll:true });
+      return;
+    }
+    $("qty").focus({ preventScroll: true });
+    $("qty").select();
+  };
+  $("switchBuy").onclick = () => {
+    side = "buy";
+    $("qty").value = "1";
+    showTicket();
+    $("jump").click();
+  };
+  function editOrder() {
+    $("receipt").textContent = "";
+    showTicket();
+  }
+  for (const id of ["buy","sell"]) {
+    $(id).onclick = () => {
+      side = id;
+      $("qty").value = "1";
+      editOrder();
+    };
+  }
+  $("qty").oninput = editOrder;
+  $("qty").onkeydown = event => {
+    if (event.key !== "Enter" || event.isComposing) return;
+    event.preventDefault();
+    if (!event.repeat) $("review").click();
+  };
+  for (const id of ["minus","plus","max"]) {
+    $(id).onclick = () => {
+      const value = Number($("qty").value);
+      $("qty").value = String(id === "max" ? market.capacity(book, selected.code, side, state.step)
+        : !Number.isSafeInteger(value) || value < 1 ? 1 : value + (id === "plus" ? 1 : -1));
+      editOrder();
+    };
+  }
+  $("assets").onclick = () => { historyOpen = false; renderLedger(); };
+  $("history").onclick = () => { historyOpen = true; renderLedger(); };
+  $("rows").onclick = event => {
+    const item = market.stock(event.target.dataset.code);
+    if (item) { choose(item); $(item.code).focus(); }
+  };
+  function ask(title, description, action, intent) {
+    if (dialog.open) return;
+    pending = intent;
+    $("heading").textContent = title;
+    $("explain").textContent = description;
+    $("confirm").textContent = action;
+    dialog.showModal();
+  }
+  $("review").onclick = () => {
+    $("receipt").textContent = "";
+    try {
+      const order = market.prepare(state, selected.code, side, $("qty").value);
+      ask(selected.name + " " + order.qty + "주 모의 " + sideName(side),
+        "테스트용 가상 시세 · 가상 " + market.clock(order.step) + "\n1주당 " + won(order.unit) +
+        " × " + order.qty + "주\n총 " + won(order.unit * order.qty) + "에 즉시 체결돼요.",
+        "모의 " + sideName(side) + " 확정", order);
+    } catch (e) { fail(e.message, "receipt"); }
+  };
+  $("reset").onclick = () => ask("다시 시작할까요?",
+    "이 탭의 체험 거래와 보유 종목을 지우고 가상 10시, 현금 100만 원부터 시작해요. 일반 계좌와 다른 탭은 바뀌지 않아요.",
+    "초기화", "reset");
+  $("cancel").onclick = () => { pending = null; dialog.close(); };
+  dialog.oncancel = () => { pending = null; };
+  $("confirm").onclick = () => {
+    const intent = pending;
+    if (!intent || !dialog.open) return;
+    pending = null;
+    dialog.close();
+    if (intent === "reset") {
+      if (!persist(market.empty(), true)) return;
+      historyOpen = false;
+      side = "buy";
+      choose(initial);
+      announce(storage === "memory" ? "임시 체험을 다시 시작했어요. 새로고침하면 사라져요." : "가상 현금 100만 원으로 다시 시작했어요.");
+      $(initial.code).focus();
+      return;
+    }
+    try {
+      if (intent.code !== selected.code || intent.side !== side || Number($("qty").value) !== intent.qty) {
+        throw Error("주문 내용이 바뀌었어요. 다시 확인해 주세요.");
+      }
+      if (!persist(market.commit(state, intent), false, "receipt")) return;
+      historyOpen = true;
+      $("qty").value = "1";
+      announce("");
+      render(true);
+      $("receipt").textContent = "가상 " + market.clock(intent.step) + " · " + selected.name + " " +
+        intent.qty + "주 " + sideName(side) + " 체결 · " + won(intent.unit * intent.qty);
+      reveal("receipt");
+    } catch (e) { fail(e.message, "receipt"); }
+  };
+  restore();
+  render();
+  if (location.hash && !codeFromURL()) announce("체험판에 없는 종목이라 첫 종목을 열었어요.");
+  $("fallback").hidden = true;
+  $("workspace").hidden = false;
+}
+
+mount(market);</script>
+</body>
+</html>
